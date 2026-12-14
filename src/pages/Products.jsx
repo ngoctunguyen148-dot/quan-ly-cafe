@@ -20,6 +20,7 @@ import {
   MenuItem,
   InputAdornment,
   Chip,
+  Pagination,
 } from "@mui/material";
 
 import AddIcon from "@mui/icons-material/Add";
@@ -31,6 +32,7 @@ import { useApp } from "../contexts/AppContext";
 import formatCurrency from "../utils/formatCurrency";
 
 const categories = ["Cà phê", "Trà", "Sinh tố", "Nước ép", "Khác"];
+const rowsPerPage = 5;
 
 const emptyProduct = {
   name: "",
@@ -48,6 +50,7 @@ function Products() {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("Tất cả");
   const [form, setForm] = useState(emptyProduct);
+  const [page, setPage] = useState(1);
 
   const handleOpenAdd = () => {
     setEditingId(null);
@@ -113,6 +116,7 @@ function Products() {
     }
   };
 
+  // Tìm kiếm và lọc sản phẩm
   const filteredProducts = products.filter((product) => {
     const matchSearch = product.name
       .toLowerCase()
@@ -123,6 +127,18 @@ function Products() {
 
     return matchSearch && matchCategory;
   });
+
+  // Tính số trang
+  const totalPages = Math.ceil(filteredProducts.length / rowsPerPage);
+
+  // Lấy sản phẩm của trang hiện tại
+  const currentPage = Math.min(page, Math.max(totalPages, 1));
+  const startIndex = (currentPage - 1) * rowsPerPage;
+
+  const currentProducts = filteredProducts.slice(
+    startIndex,
+    startIndex + rowsPerPage
+  );
 
   return (
     <Box>
@@ -169,7 +185,10 @@ function Products() {
             <TextField
               placeholder="Tìm kiếm sản phẩm..."
               value={search}
-              onChange={(e) => setSearch(e.target.value)}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
               size="small"
               sx={{ flex: 1, minWidth: 200 }}
               InputProps={{
@@ -185,7 +204,10 @@ function Products() {
               select
               label="Danh mục"
               value={filter}
-              onChange={(e) => setFilter(e.target.value)}
+              onChange={(e) => {
+                setFilter(e.target.value);
+                setPage(1);
+              }}
               size="small"
               sx={{ minWidth: 160 }}
             >
@@ -211,7 +233,7 @@ function Products() {
             </TableHead>
 
             <TableBody>
-              {filteredProducts.map((product) => (
+              {currentProducts.map((product) => (
                 <TableRow key={product.id}>
                   <TableCell>#{product.id}</TableCell>
 
@@ -263,6 +285,34 @@ function Products() {
               )}
             </TableBody>
           </Table>
+
+          {/* Phân trang */}
+          {totalPages > 1 && (
+            <Box
+              sx={{
+                display: "flex",
+                justifyContent: "space-between",
+                alignItems: "center",
+                mt: 3,
+                flexWrap: "wrap",
+                gap: 2,
+              }}
+            >
+              <Typography color="text.secondary" fontSize={14}>
+                Hiển thị {startIndex + 1} -{" "}
+                {Math.min(startIndex + rowsPerPage, filteredProducts.length)}
+                {" "}trong tổng số {filteredProducts.length} sản phẩm
+              </Typography>
+
+              <Pagination
+                count={totalPages}
+                page={currentPage}
+                onChange={(event, value) => setPage(value)}
+                color="primary"
+                shape="rounded"
+              />
+            </Box>
+          )}
         </CardContent>
       </Card>
 
